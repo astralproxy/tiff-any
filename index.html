@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tiff-Any</title>
+<style>
+:root{color-scheme:dark;--bg:#13121b;--panel:#201e2c;--ink:#f6f1ff;--muted:#aaa3bc;--line:#393449;--accent:#d0afff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#29233d,var(--bg) 70%);color:var(--ink);font:15px/1.4 system-ui,sans-serif;min-height:100dvh}main{max-width:510px;margin:auto;padding:15px 14px 22px}header,.row{display:flex;justify-content:space-between;align-items:center;gap:10px}header{margin-bottom:10px}h1{font-size:23px;line-height:1.1;margin:0;letter-spacing:-.04em}small,.section-label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.board{background:#f2eee7;border:1px solid #756d7d;border-radius:18px;overflow:hidden;display:grid;place-items:center;padding:8px;box-shadow:inset 0 0 35px #c6bdcc}#glass{display:block;width:100%;height:min(48dvh,500px);min-height:240px;user-select:none;-webkit-tap-highlight-color:transparent}.pane{cursor:pointer;stroke-linejoin:round;stroke-linecap:round}.pane:focus-visible{outline:none;stroke:#d0afff!important;stroke-width:5!important}#message{font-size:12px;text-align:center;min-height:20px;margin:7px 0 10px;color:var(--muted)}
+button{font:600 12px system-ui;color:var(--ink);border:1px solid var(--line);background:var(--panel);border-radius:10px;cursor:pointer;min-height:42px;padding:8px 9px}button:disabled{opacity:.35;cursor:default}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:8px 0}.swatch{border:2px solid transparent;background:transparent;border-radius:12px;display:flex;align-items:center;flex-direction:column;gap:5px;padding:4px 2px;font-size:10px}.swatch i,.recent button{display:block;width:42px;height:42px;border-radius:50%;background:var(--color);box-shadow:inset 0 0 0 1px #ffffff50}.swatch[aria-pressed=true],.recent button[aria-pressed=true]{border-color:#f1ddff;background-color:#433653;box-shadow:0 0 0 2px #8964bc45}.swatch.wheel i{background:conic-gradient(red,#ffed00,#00d65a,#00dfff,#3365ff,#e200df,red)}.recent{display:flex;gap:8px;align-items:center;overflow-x:auto;padding:4px 3px 7px;min-height:12px}.recent button{flex:0 0 35px;width:35px;height:35px;min-height:35px;border:2px solid transparent;padding:0;background:var(--color)!important}.recent:empty{display:none}.tools{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:11px}.import-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.import-buttons button{background:#39304f;border-color:#625080;font-size:13px}.selected{font-size:12px;color:var(--ink)}.hint{font-size:11px;color:var(--muted);margin:8px 0}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:9px}.panel[hidden], [hidden]{display:none!important}.panel h2{font-size:14px;margin:0 0 8px}.panel p{font-size:12px;color:var(--muted);margin:6px 0}.panel label{display:block;font-size:12px;margin-top:8px}.panel input[type=range]{width:100%;accent-color:var(--accent)}.panel .row button{flex:1}.texture-preview{width:42px;height:42px;object-fit:cover;border-radius:7px}.picker-wrap{position:relative}.picker-wrap input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;left:50%;top:50%}.dialog-actions{display:flex;gap:8px;margin-top:9px}.dialog-actions button{flex:1}.active{border-color:var(--accent);color:var(--accent)}@media(min-width:800px){main{max-width:950px;padding-top:30px}.workspace{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:start}#glass{height:620px;max-height:76dvh}}
+.import-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.import-modes button[aria-pressed=true]{background:#433653;border-color:#d0afff;color:#fff}.panel .keep-colors{display:flex;align-items:center;gap:9px;min-height:36px;font-size:13px}.keep-colors input{width:19px;height:19px;accent-color:var(--accent)}.commit{background:#4b3b66;border-color:#8c75ad}.move-controls{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,40px);gap:4px;justify-content:center;margin:7px auto}.move-controls button{min-height:40px;padding:0;font-size:20px}.move-up{grid-area:1/2}.move-left{grid-area:2/1}.move-right{grid-area:2/3}.move-down{grid-area:3/2}.move-center{grid-area:2/2;display:grid;place-items:center;color:var(--muted);font-size:11px}.material-drag{touch-action:none;cursor:grab}.material-drag.dragging{cursor:grabbing}.material-drag .pane{cursor:grab}.material-drag.dragging .pane{cursor:grabbing} 
+/* Compact, viewport-based workspace with a dock below the artwork. */
+main{height:100dvh;max-width:1000px;display:flex;flex-direction:column;overflow:hidden;padding:10px 12px max(8px,env(safe-area-inset-bottom));}
+header{flex:none;margin-bottom:7px}header h1{font-size:21px}header small{font-size:10px}
+.workspace{flex:1;min-height:0;display:flex;flex-direction:column;gap:3px}
+.canvas-area{flex:1;min-height:0;display:flex;flex-direction:column}
+.board{display:flex;align-items:center;justify-content:center;flex:1;min-height:0;padding:5px}#glass{width:100%;height:100%;min-height:0;max-height:none;flex:1}
+#message{margin:4px 0;font-size:11px;min-height:15px;line-height:1.25;flex:none}
+.editor-controls{height:clamp(225px,44dvh,320px);max-height:57dvh;flex:none;display:flex;flex-direction:column;min-height:0;background:#1b1925;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.tab-content{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:9px 11px 5px;scrollbar-width:thin}
+.tab-panel{min-width:0}.tab-panel[hidden]{display:none!important}
+.tab-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px 6px;border-top:1px solid var(--line);flex:none;background:#201e2c}
+.tab-nav button{border:0;background:transparent;min-height:43px;padding:4px 1px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;color:var(--muted);font-size:11px}
+.tab-nav button[aria-selected=true]{background:#423653;color:#f4e8ff}.tab-nav svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.palette{margin:3px 0 5px;gap:3px}.swatch{padding:3px 1px;gap:3px}.swatch i{width:36px;height:36px}.recent{margin:0;gap:8px;padding:3px 2px 5px}.recent button{flex:0 0 40px;width:40px;height:40px;min-height:40px;position:relative;overflow:hidden}.recent button img{width:100%;height:100%;object-fit:cover;display:block;border-radius:50%}.recent button.material-swatch{background:#574d68!important}.recent button.material-swatch[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px #8964bc}.recent button.material-swatch::after{content:"";position:absolute;right:1px;bottom:1px;width:9px;height:9px;background:#fafafa;border:1px solid #574d68;border-radius:2px}
+.tab-title{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}.compact-actions{display:flex;gap:6px;margin-top:5px}.compact-actions button{flex:1;min-height:35px;padding:5px 8px}.tools{margin-top:4px;gap:6px}.tools button{min-height:39px;padding:6px 4px}
+.panel{margin:0;padding:0;border:0;background:transparent}.panel h2{font-size:14px;margin:0}.panel p{margin:4px 0;font-size:11px;line-height:1.25}.panel label{margin-top:4px;font-size:12px}.panel input[type=range]{display:block;margin:2px 0;height:20px}.panel .row button{flex:0 1 auto;min-height:35px}.dialog-actions{margin-top:5px;gap:5px}.dialog-actions button{min-height:35px;padding:5px 4px}.import-modes{margin-top:5px;gap:5px}.import-modes button{min-height:35px}.panel .keep-colors{min-height:26px;margin:3px 0;font-size:12px}.texture-preview{width:31px;height:31px}.material-heading{display:flex;align-items:center;gap:6px}.material-heading h2{font-size:12px}.material-options{display:grid;grid-template-columns:minmax(0,1fr) 123px;gap:9px;align-items:center}.move-controls{grid-template-columns:repeat(3,36px);grid-template-rows:repeat(3,34px);gap:3px;margin:0}.move-controls button{min-height:34px;font-size:17px}.move-center{font-size:9px}.material-info{font-size:11px;color:var(--muted)}#importName{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.upload-row{display:flex;gap:6px;margin-bottom:5px}.upload-row button{flex:1;min-height:37px;background:#39304f;border-color:#625080}.hint{margin:5px 0;font-size:11px}.material-toolbar{display:flex;gap:5px;align-items:center;justify-content:space-between}
+@media(min-width:800px){main{padding:20px;height:100dvh}.workspace{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:stretch}.editor-controls{height:fit-content;max-height:100%;min-height:260px;align-self:start}.tab-content{min-height:220px;padding:14px}.board{padding:12px}.swatch i{width:45px;height:45px}}
+@media(max-height:620px) and (max-width:799px){main{padding-top:5px}header h1{font-size:18px}header small{display:none}.editor-controls{height:clamp(175px,49dvh,280px);max-height:60dvh}.tab-nav button{min-height:37px}.tab-content{padding:6px 8px}}
+@media(max-width:350px){.tab-content{padding:7px}.swatch i{width:32px;height:32px}.tools button{font-size:11px}.material-options{gap:6px;grid-template-columns:minmax(0,1fr) 111px}}
+.history-actions{display:flex;gap:6px}.history-actions button{display:flex;align-items:center;gap:4px;min-height:36px;padding:5px 9px;font-size:12px}.history-actions button span{font-size:19px;line-height:1}.gallery{--tile:clamp(36px,min(18vw,calc((44dvh - 112px)/2)),82px);display:grid;grid-template-columns:repeat(4,var(--tile));grid-auto-rows:var(--tile);gap:6px;justify-content:space-between;align-content:start;max-height:calc(2 * var(--tile) + 6px);overflow-y:auto;overscroll-behavior:contain;padding:0 2px 0 0;scrollbar-width:thin}.gallery:empty{display:none}.gallery-tile{position:relative;width:var(--tile);height:var(--tile);min-width:0}.gallery-pick{width:100%;height:100%;min-height:0;border-radius:8px;padding:0;overflow:hidden;display:block;background:#302c3c;border:2px solid transparent}.gallery-pick[aria-pressed=true]{border-color:#d0afff}.gallery-pick img{width:100%;height:100%;object-fit:cover;display:block}.gallery-delete{position:absolute;right:3px;top:3px;width:25px;height:25px;min-height:0;display:grid;place-items:center;padding:0;border:1px solid #ffffff50;border-radius:7px;background:#211d29e8;color:white;font-size:18px;line-height:1}.gallery-empty{font-size:12px;color:var(--muted);padding:9px 0}.save-prompt{color:var(--ink);background:var(--panel);border:1px solid #625080;border-radius:16px;width:min(92vw,370px);padding:18px;box-shadow:0 12px 50px #0008}.save-prompt::backdrop{background:#0009}.save-prompt h2{font-size:19px;margin:0 0 7px}.save-prompt p{font-size:13px;color:var(--muted);margin:0 0 12px}.save-prompt .prompt-actions{display:grid;gap:7px}.save-prompt .prompt-actions button{min-height:44px}.save-prompt .primary-action{background:#51406e;border-color:#a98cd0}.save-prompt #saveStatus{font-size:12px;color:var(--accent);min-height:16px;margin-top:8px;margin-bottom:0}
+@media(min-width:800px){.gallery{--tile:clamp(64px,8vw,93px)}}@media(max-height:620px) and (max-width:799px){.gallery{--tile:clamp(35px,min(18vw,calc((49dvh - 100px)/2)),76px)}}@media(max-width:350px){.history-actions button{padding:5px 7px}.history-actions button span{font-size:16px}}
+.save-option{min-height:44px;height:44px;display:grid}.save-option button,.save-option .saved-label{grid-area:1/1;width:100%;height:44px;min-height:44px}.saved-label{display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:650;color:#b7dfa9;border:1px solid transparent;border-radius:10px}.save-prompt #saveStatus{height:32px;min-height:32px;overflow-wrap:anywhere;line-height:16px}
+</style>
+</head><body><main>
+<header><div><h1>Tiff-Any</h1></div><div class="history-actions"><button id="undo" disabled aria-label="Undo"><span aria-hidden="true">↶</span>Undo</button><button id="redo" disabled aria-label="Redo"><span aria-hidden="true">↷</span>Redo</button></div></header>
+<div class="workspace">
+<div class="canvas-area"><div class="board"><svg id="glass" viewBox="-380 -20 760 1080" role="group" aria-label="Stained glass artwork"></svg></div><div id="message" role="status" aria-live="polite">Choose a color, then tap any glass pane.</div></div>
+<div class="editor-controls"><div class="tab-content" id="tabContent">
+<section id="panel-colors" class="tab-panel" role="tabpanel" aria-labelledby="tab-colors"><div class="row"><span class="section-label">Color Palette</span><span class="selected" id="selected">Yellow selected</span></div>
+<div class="palette" id="palette" role="group" aria-label="Glass colors">
+<div class="picker-wrap"><button id="wheel" class="swatch wheel" style="width:100%" aria-label="Pick a custom color"><i></i>Custom</button><input id="colorPicker" type="color" value="#514584" aria-label="Custom color"></div>
+</div>
+<div class="recent" id="recent" aria-label="Custom colors"></div>
+<div class="compact-actions"><button id="erase">Erase</button></div></section>
+<section id="panel-materials" class="tab-panel" role="tabpanel" aria-labelledby="tab-materials" hidden><div class="upload-row"><button id="uploadMaterial">＋ Upload material</button><button id="editMaterial" disabled>Edit placed</button></div><div class="gallery" id="materialGallery" aria-label="Saved materials"></div><section class="panel" id="materialPanel" hidden>
+<div class="material-toolbar"><div class="material-heading"><img class="texture-preview" id="texturePreview" alt="Uploaded material"><h2 id="materialTitle">Place material</h2></div><span id="selectionCount" class="material-info">0 selected</span><button id="selectAll">Select all</button></div>
+
+<div class="material-options"><div>
+<label>Size <span id="scaleValue">100%</span><input id="scale" type="range" min="25" max="300" value="100"></label>
+<label>Rotate <span id="rotateValue">0°</span><input id="rotation" type="range" min="-180" max="180" value="0"></label>
+</div><div class="move-controls" role="group" aria-label="Move selected materials">
+<button class="move-up" id="moveUp" aria-label="Move up">↑</button><button class="move-left" id="moveLeft" aria-label="Move left">←</button><span class="move-center" aria-hidden="true">MOVE</span><button class="move-right" id="moveRight" aria-label="Move right">→</button><button class="move-down" id="moveDown" aria-label="Move down">↓</button></div>
+</div><div class="dialog-actions"><button id="removeMaterial">Remove selected</button><button id="doneMaterial">Done</button></div>
+</section>
+<p id="materialHint" class="hint">Upload a texture or choose a saved material to fill a pane.</p></section>
+<section id="panel-image" class="tab-panel" role="tabpanel" aria-labelledby="tab-image" hidden><div id="artUploadRow" class="upload-row"><button id="uploadArt">＋ Upload custom image</button></div><div class="gallery" id="imageGallery" aria-label="Saved images"></div><section class="panel" id="importPanel" hidden>
+<div class="row"><h2>Preview</h2><p id="importName"></p></div>
+<label>Frame detection <span id="thresholdValue">115</span><input id="threshold" type="range" min="25" max="230" value="115"></label>
+<div class="import-modes" role="group" aria-label="Preview mode"><button id="raw" aria-pressed="true">Raw</button><button id="vector" aria-pressed="false">Vectorized</button></div>
+<label class="keep-colors"><input type="checkbox" id="keepColors" checked> Keep Colors</label>
+<div class="dialog-actions"><button id="commitImport" class="commit" disabled>Use this image</button><button id="cancelImport">Cancel</button></div>
+<p id="importStatus" role="status"></p>
+</section>
+<p id="artHint" class="hint">Import a photo or line-art template, then preview Raw or Vectorized.</p></section>
+<section id="panel-tools" class="tab-panel" role="tabpanel" aria-labelledby="tab-tools" hidden><div class="tools"><button id="reference">Reference fill</button><button id="reset">Reset</button><button id="random">Shuffle colors</button><button id="flip">Flip template</button><button id="defaultArt">Original template</button><button id="save">Save PNG</button></div></section>
+<input type="file" id="artFile" accept="image/*" hidden><input type="file" id="materialFile" accept="image/*" hidden>
+</div><nav class="tab-nav" role="tablist" aria-label="Editor tools"><button id="tab-colors" role="tab" aria-controls="panel-colors" aria-selected="true" tabindex="0"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="9" cy="8" r="1.5"/><circle cx="15" cy="8" r="1.5"/><circle cx="7" cy="14" r="1.5"/><circle cx="15" cy="15" r="1.5"/></svg>Colors</button><button id="tab-materials" role="tab" aria-controls="panel-materials" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m3 13 5-4 4 4 4-5 5 4M3 18l5-4 4 4 4-5 5 4"/></svg>Materials</button><button id="tab-image" role="tab" aria-controls="panel-image" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m3 17 6-5 4 3 3-4 5 5"/></svg>Image</button><button id="tab-tools" role="tab" aria-controls="panel-tools" aria-selected="false" tabindex="-1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="#201e2c"/><circle cx="16" cy="12" r="2" fill="#201e2c"/><circle cx="10" cy="18" r="2" fill="#201e2c"/></svg>Tools</button></nav></div></div><dialog id="savePrompt" class="save-prompt" aria-labelledby="saveTitle"><h2 id="saveTitle">Upload new image</h2><p id="saveDescription">Opening another image replaces the current canvas. Save a PNG of your artwork first, or continue without saving.</p><div class="prompt-actions"><div class="save-option"><button id="saveContinue" class="primary-action">Save PNG</button><span id="savedLabel" class="saved-label" role="status" hidden>Image saved!</span></div><button id="skipSave">Continue without saving</button><button id="cancelSave">Cancel</button></div><p id="saveStatus" role="status"></p></dialog></main>
+<script>
+const DEFAULT_PANES=[{"id": "tipL", "label": "Bottom tip right", "d": "M0 0 Q-112 130 -220 300 L-112 300 Q-20 280 0 188 Z", "transform": ""}, {"id": "tipR", "label": "Bottom tip left", "d": "M0 0 Q-112 130 -220 300 L-112 300 Q-20 280 0 188 Z", "transform": "scale(-1 1)"}, {"id": "star", "label": "Lower center star", "d": "M0 188 Q-20 280 -112 300 Q-20 320 0 395 Q20 320 112 300 Q20 280 0 188 Z", "transform": ""}, {"id": "cheekL", "label": "Right cheek", "d": "M-220 300 L-112 300 Q-20 320 0 395 L0 490 C-85 410 -175 425 -240 490 L-300 435 Q-270 370 -220 300 Z", "transform": ""}, {"id": "cheekR", "label": "Left cheek", "d": "M-220 300 L-112 300 Q-20 320 0 395 L0 490 C-85 410 -175 425 -240 490 L-300 435 Q-270 370 -220 300 Z", "transform": "scale(-1 1)"}, {"id": "sideL", "label": "Right eye surround", "d": "M-300 435 L-240 490 C-300 560 -295 670 -185 775 Q-240 812 -305 845 C-375 725 -385 580 -300 435 Z", "transform": ""}, {"id": "sideR", "label": "Left eye surround", "d": "M-300 435 L-240 490 C-300 560 -295 670 -185 775 Q-240 812 -305 845 C-375 725 -385 580 -300 435 Z", "transform": "scale(-1 1)"}, {"id": "eyeL", "label": "Right eye", "d": "M0 490 C-85 410 -175 425 -240 490 C-300 560 -295 670 -185 775 C-95 710 -25 620 0 490 Z", "transform": ""}, {"id": "eyeR", "label": "Left eye", "d": "M0 490 C-85 410 -175 425 -240 490 C-300 560 -295 670 -185 775 C-95 710 -25 620 0 490 Z", "transform": "scale(-1 1)"}, {"id": "center", "label": "Center forehead", "d": "M0 490 C-25 620 -95 710 -185 775 Q-90 850 0 920 Q90 850 185 775 C95 710 25 620 0 490 Z", "transform": ""}, {"id": "capL", "label": "Upper right forehead", "d": "M-305 845 Q-240 812 -185 775 Q-90 850 0 920 L0 1040 C-135 1040 -245 955 -305 845 Z", "transform": ""}, {"id": "capR", "label": "Upper left forehead", "d": "M-305 845 Q-240 812 -185 775 Q-90 850 0 920 L0 1040 C-135 1040 -245 955 -305 845 Z", "transform": "scale(-1 1)"}];
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg', svg=$('glass'), blank='#fffdf5';
+const primary=[['Red','#de2634'],['Yellow','#ffeb00'],['Green','#168758'],['Blue','#347bbd']];
+const reference={tipL:'#b92d40',tipR:'#b92d40',star:'#de2634',cheekL:'#168758',cheekR:'#168758',sideL:'#de2634',sideR:'#de2634',eyeL:'#ffeb00',eyeR:'#ffeb00',center:'#514584',capL:'#514584',capR:'#514584'};
+let artwork={mode:'default',w:760,h:1080,view:'-380 -20 760 1080',panes:DEFAULT_PANES,other:[],inverted:true};
+let state={},history=[],redoHistory=[],selectedColor=primary[1][1],recent=[],mode='paint',material=null,selectedCells=new Set(),pendingArt=null,busy=false,materialToken=0,artToken=0,editingExisting=false,previewKind="raw",previewResult=null,previewArt=null,previewTimer=null,previewSerial=0,previewWasMaterial=false,drag=null,suppressMaterialClick=false,activeTab="colors",previewPreviousTab="image",materialSwatches=[],imageSwatches=[],pendingImageAction=null,savedPrompt=false;
+const tabs=['colors','materials','image','tools'];
+function showTab(name,force=false){if(!tabs.includes(name)||pendingArt&&!force&&name!=='image')return;activeTab=name;for(let t of tabs){$('panel-'+t).hidden=t!==name;$('tab-'+t).setAttribute('aria-selected',String(t===name));$('tab-'+t).tabIndex=t===name?0:-1}$('tabContent').scrollTop=0}
+tabs.forEach((t,i)=>{let b=$('tab-'+t);b.onclick=()=>showTab(t);b.addEventListener('keydown',e=>{let step=e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0;if(step){e.preventDefault();let next=tabs[(i+step+tabs.length)%tabs.length];showTab(next);$('tab-'+activeTab).focus()}})});
+const make=(tag,attrs={},parent)=>{let n=document.createElementNS(NS,tag);for(let [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(parent)parent.append(n);return n};
+const snapshot=()=>({artwork:{...artwork},state:{...state}});
+function updateHistory(){ $('undo').disabled=!!pendingArt||!history.length;$('redo').disabled=!!pendingArt||!redoHistory.length }
+function remember(){history.push(snapshot());if(history.length>60)history.shift();redoHistory=[];updateHistory()}
+function change(next){remember();state=next;render()}
+function label(s){$('message').textContent=s}
+function selectColor(col,name){showTab('colors');mode='paint';selectedCells.clear();$('materialPanel').hidden=true;selectedColor=col;$('selected').textContent=name+' selected';$('erase').classList.toggle('active',col===blank);updateSwatches();render()}
+function updateSwatches(){document.querySelectorAll('[data-color]').forEach(b=>b.setAttribute('aria-pressed',String(mode==='paint'&&b.dataset.color===selectedColor)));document.querySelectorAll('[data-material]').forEach(b=>b.setAttribute('aria-pressed',String(mode==='material'&&material?.id===b.dataset.material)))}
+primary.forEach(([name,col])=>{let b=document.createElement('button');b.className='swatch';b.dataset.color=col;b.setAttribute('aria-label',name);b.style.setProperty('--color',col);let i=document.createElement('i');b.append(i,document.createTextNode(name));b.onclick=()=>selectColor(col,name);$('palette').append(b)});
+function renderRecent(){let row=$('recent');row.replaceChildren();recent.forEach(col=>{let b=document.createElement('button');b.dataset.color=col;b.setAttribute('aria-label','Custom color '+col);b.title=col;b.style.setProperty('--color',col);b.onclick=()=>selectColor(col,col);row.append(b)});updateSwatches()}
+function renderGalleries(){
+for(let [id,items,kind] of [['materialGallery',materialSwatches,'material'],['imageGallery',imageSwatches,'image']]){
+let row=$(id);row.replaceChildren();for(let m of items){let tile=document.createElement('div');tile.className='gallery-tile';let b=document.createElement('button');b.className='gallery-pick';b.title=m.name;b.setAttribute('aria-label','Use '+kind+' '+m.name);if(kind==='material')b.dataset.material=m.id;let img=document.createElement('img');img.src=m.url;img.alt='';b.append(img);b.onclick=()=>{if(kind==='material'){material=m;startMaterial()}else requestImage(()=>openSavedImage(m),false)};
+let del=document.createElement('button');del.className='gallery-delete';del.textContent='×';del.setAttribute('aria-label','Remove '+m.name);del.title='Remove '+m.name;del.onclick=()=>{if(confirm('Remove "'+m.name+'" from '+kind+'s? Existing artwork will not change.'))removeSwatch(m,kind)};tile.append(b,del);row.append(tile)}
+}updateSwatches();$('materialHint').hidden=mode==='material'||!!materialSwatches.length;$('artHint').hidden=!!pendingArt||!!imageSwatches.length;
+}
+let materialDB=null;
+function openMaterialDB(){return new Promise(resolve=>{try{if(!('indexedDB' in window))return resolve(null);let req=indexedDB.open('stained-glass-materials-v1',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('swatches'))req.result.createObjectStore('swatches',{keyPath:'id'})};req.onsuccess=()=>resolve(req.result);req.onerror=req.onblocked=()=>resolve(null)}catch{resolve(null)}})}
+const materialReady=openMaterialDB().then(db=>{materialDB=db;if(!db)return;return new Promise(resolve=>{try{let req=db.transaction('swatches','readonly').objectStore('swatches').getAll();req.onsuccess=()=>{let ids=new Set([...materialSwatches,...imageSwatches].map(m=>m.id));let loaded=req.result.filter(m=>!ids.has(m.id)).sort((a,b)=>b.created-a.created);materialSwatches=[...materialSwatches,...loaded.filter(m=>m.kind!=='image')];imageSwatches=[...imageSwatches,...loaded.filter(m=>m.kind==='image')];renderGalleries();resolve()};req.onerror=()=>resolve()}catch{resolve()}})});
+function addSwatch(image,name,kind='material'){let list=kind==='image'?imageSwatches:materialSwatches;let existing=list.find(old=>old.url===image.url);if(existing)return existing;let m={url:image.url,w:image.w,h:image.h,name:name||kind,id:'m-'+Date.now()+'-'+Math.random().toString(36).slice(2),created:Date.now(),kind};list.unshift(m);renderGalleries();materialReady.then(()=>{try{if(materialDB)materialDB.transaction('swatches','readwrite').objectStore('swatches').put(m)}catch{}});return m}
+function removeSwatch(m,kind){if(kind==='image')imageSwatches=imageSwatches.filter(x=>x.id!==m.id);else{materialSwatches=materialSwatches.filter(x=>x.id!==m.id);if(material?.id===m.id){material=Object.values(state).find(v=>v.kind==='material')?.material||null;if(mode==='material'){$('doneMaterial').click()}}}renderGalleries();materialReady.then(()=>{try{if(materialDB)materialDB.transaction('swatches','readwrite').objectStore('swatches').delete(m.id)}catch{}});render()}
+function openSavedImage(m){let token=++artToken,img=new Image();img.onload=()=>{if(token===artToken)beginPreview({url:m.url,w:m.w,h:m.h,img},m.name)};img.onerror=()=>label('Could not load saved image.');img.src=m.url}
+$('wheel').onclick=()=>{let p=$('colorPicker');try{if(p.showPicker)p.showPicker();else p.click()}catch{p.click()}};
+$('colorPicker').addEventListener('input',e=>{selectedColor=e.target.value;mode='paint';selectedCells.clear();$('materialPanel').hidden=true;$('selected').textContent=selectedColor+' selected';updateSwatches();render()});
+$('colorPicker').addEventListener('change',e=>{let col=e.target.value;recent=[col,...recent.filter(c=>c!==col)].slice(0,24);renderRecent();selectColor(col,col)});
+function paneBase(p){return artwork.mode==='default'?blank:artwork.mode==='raw'?'transparent':p.color||blank}
+function texturePattern(defs,p,node,v,i){let box=node.getBBox();if(!box.width||!box.height)return null;let cx=box.x+box.width/2,cy=box.y+box.height/2;
+let cover=Math.max(box.width/v.material.w,box.height/v.material.h),w=v.material.w*cover*v.scale/100,h=v.material.h*cover*v.scale/100;
+let id='material-'+i,pat=make('pattern',{id,patternUnits:'userSpaceOnUse',viewBox:'0 0 '+w+' '+h,preserveAspectRatio:'none',x:cx-w/2,y:cy-h/2,width:w,height:h,patternTransform:'translate('+(v.x||0)+' '+(v.y||0)+') rotate('+v.rotation+' '+cx+' '+cy+')'},defs);
+make('image',{href:v.material.url,x:0,y:0,width:w,height:h,preserveAspectRatio:'none'},pat);return 'url(#'+id+')'
+}
+function render(){
+if(pendingArt){renderPreview();return}
+svg.classList.toggle('material-drag',mode==='material');
+svg.replaceChildren();svg.setAttribute('viewBox',artwork.view);let defs=make('defs',{},svg),layer=make('g',{},svg);
+if(artwork.mode==='default'){if(artwork.inverted)layer.setAttribute('transform','rotate(180 0 520)')}
+else{if(artwork.inverted)layer.setAttribute('transform','rotate(180 '+artwork.w/2+' '+artwork.h/2+')');
+if(artwork.mode==='raw')make('image',{href:artwork.url,x:0,y:0,width:artwork.w,height:artwork.h,preserveAspectRatio:'none'},layer);
+else{make('rect',{x:0,y:0,width:artwork.w,height:artwork.h,fill:artwork.frame},layer);artwork.other.forEach(p=>make('path',{d:p.d,fill:p.color,'fill-rule':'evenodd'},layer))}}
+artwork.panes.forEach((p,i)=>{
+let val=state[p.id],attrs={d:p.d,fill:paneBase(p),'fill-rule':'evenodd','data-id':p.id,class:'pane',tabindex:0,role:'button','aria-label':p.label,stroke:artwork.mode==='default'?'#211d25':'none','stroke-width':artwork.mode==='default'?12:0};
+if(p.transform)attrs.transform=p.transform;
+let node=make('path',attrs,layer);
+if(val?.kind==='color')node.setAttribute('fill',val.color===blank?paneBase(p):val.color);
+else if(val?.kind==='material'){let fill=texturePattern(defs,p,node,val,i);if(fill)node.setAttribute('fill',fill)}
+node.addEventListener('click',()=>{if(!suppressMaterialClick)tapPane(p.id)});node.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tapPane(p.id)}});
+if(mode==='material'&&selectedCells.has(p.id))make('path',{d:p.d,transform:p.transform||'',fill:'none',stroke:'#ffffff','stroke-width':artwork.mode==='default'?6:2,'stroke-dasharray':artwork.mode==='default'?'14 9':'5 3','pointer-events':'none','data-selection':'true'},layer)
+});
+let n=artwork.panes.filter(p=>state[p.id]).length;updateHistory();$('reference').disabled=artwork.mode!=='default';$('editMaterial').disabled=!Object.values(state).some(v=>v.kind==='material');
+$('selectionCount').textContent=selectedCells.size+' selected';$('materialHint').hidden=mode==='material'||!!materialSwatches.length;$('materialGallery').hidden=mode==='material';$('removeMaterial').disabled=!selectedCells.size;$('scale').disabled=!selectedCells.size;$('rotation').disabled=!selectedCells.size;for(let id of ['moveUp','moveDown','moveLeft','moveRight'])$(id).disabled=!selectedCells.size;
+if(mode==='material')label('Tap to select material. Drag it or use the arrows to move it.');else if(!artwork.panes.length)label('No enclosed panes found. Import again with a different frame threshold.');else label(n===0?'Choose a color, then tap a pane.':'Tap a pane to recolor it.');
+updateSwatches()
+}
+function tapPane(id){if(mode==='paint'){let next={...state};if(selectedColor===blank){if(!next[id])return;delete next[id]}else{if(next[id]?.color===selectedColor)return;next[id]={kind:'color',color:selectedColor}}change(next);return}
+if(!material)return;if(editingExisting&&state[id]?.kind!=='material'){label('Tap a pane containing material to edit it, or upload a new material.');return}if(selectedCells.has(id)){selectedCells.delete(id);render();return}
+selectedCells.add(id);let v=state[id];if(v?.kind==='material'&&(editingExisting||v.material===material)){$('texturePreview').src=v.material.url;$('scale').value=v.scale;$('rotation').value=v.rotation;updateMaterialLabels();render();return}
+let next={...state,[id]:{kind:'material',material,scale:Number($('scale').value),rotation:Number($('rotation').value),x:0,y:0}};change(next)}
+function updateMaterialLabels(){$('scaleValue').textContent=$('scale').value+'%';$('rotateValue').textContent=$('rotation').value+'°'}
+function startMaterial(edit=false){if(!material)return;showTab('materials');editingExisting=edit;selectedCells.clear();mode='material';$('materialPanel').hidden=false;$('selected').textContent='Material selected';$('materialTitle').textContent=edit?'Edit material':'Place material';$('texturePreview').src=material.url;$('scale').value=100;$('rotation').value=0;updateMaterialLabels();render()}
+$('doneMaterial').onclick=()=>{showTab('materials');mode='paint';selectedCells.clear();$('materialPanel').hidden=true;$('selected').textContent=selectedColor+' selected';render()};
+$('editMaterial').onclick=()=>{material=Object.values(state).find(v=>v.kind==='material')?.material||material;startMaterial(true)};
+$('selectAll').onclick=()=>{if(!material)return;let next={...state};artwork.panes.forEach(p=>{if(editingExisting&&next[p.id]?.kind!=='material')return;selectedCells.add(p.id);if(!editingExisting&&(next[p.id]?.kind!=='material'||next[p.id].material!==material))next[p.id]={kind:'material',material,scale:Number($('scale').value),rotation:Number($('rotation').value),x:0,y:0}});change(next)};
+$('removeMaterial').onclick=()=>{let next={...state};selectedCells.forEach(id=>{if(next[id]?.kind==='material')delete next[id]});selectedCells.clear();change(next)};
+for(let [id,key] of [['scale','scale'],['rotation','rotation']]){let dragging=false;const input=$(id);input.addEventListener('pointerdown',()=>{dragging=false});input.addEventListener('input',()=>{updateMaterialLabels();if(!selectedCells.size)return;if(!dragging){remember();dragging=true}let next={...state};selectedCells.forEach(id=>{if(next[id]?.kind==='material')next[id]={...next[id],[key]:Number(input.value)}});state=next;render()});input.addEventListener('change',()=>{dragging=false})}
+// Offsets are stored in the local pane coordinates. Convert movement from the
+// displayed artwork axes so mirrored and flipped panes move in the same direction.
+function moveSelected(dx,dy,save=true){
+if(!selectedCells.size||(!dx&&!dy))return;
+let next={...state},affected=false,flip=artwork.inverted?-1:1;
+for(let p of artwork.panes){let v=next[p.id];if(!selectedCells.has(p.id)||v?.kind!=='material')continue;
+let mirror=p.transform?.includes('scale(-1')?-1:1;
+next[p.id]={...v,x:(v.x||0)+dx*flip*mirror,y:(v.y||0)+dy*flip};affected=true}
+if(!affected)return;if(save)remember();state=next;render()
+}
+for(let [id,x,y] of [['moveUp',0,-1],['moveDown',0,1],['moveLeft',-1,0],['moveRight',1,0]])$(id).onclick=()=>{let step=Math.max(1,Math.min(artwork.w,artwork.h)*.025);moveSelected(x*step,y*step)};
+function svgPoint(x,y){let matrix=svg.getScreenCTM();if(!matrix)return null;let pt=svg.createSVGPoint();pt.x=x;pt.y=y;return pt.matrixTransform(matrix.inverse())}
+svg.addEventListener('pointerdown',e=>{
+suppressMaterialClick=false;if(pendingArt||mode!=='material'||e.button!==0||!e.isPrimary)return;
+let node=e.target.closest?.('[data-id]'),id=node?.dataset.id;if(!id||state[id]?.kind!=='material')return;
+let point=svgPoint(e.clientX,e.clientY);if(!point)return;drag={id:e.pointerId,pane:id,startX:e.clientX,startY:e.clientY,last:point,moved:false}
+});
+svg.addEventListener('pointermove',e=>{
+if(!drag||drag.id!==e.pointerId)return;let point=svgPoint(e.clientX,e.clientY);if(!point)return;
+if(!drag.moved){if(Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<5)return;
+drag.moved=true;suppressMaterialClick=true;if(!selectedCells.has(drag.pane))selectedCells.add(drag.pane);remember();try{svg.setPointerCapture(e.pointerId)}catch{}svg.classList.add('dragging')}
+e.preventDefault();let dx=point.x-drag.last.x,dy=point.y-drag.last.y;drag.last=point;moveSelected(dx,dy,false)
+});
+function finishDrag(e){if(!drag||drag.id!==e.pointerId)return;let moved=drag.moved;drag=null;svg.classList.remove('dragging');if(svg.hasPointerCapture?.(e.pointerId))svg.releasePointerCapture(e.pointerId);if(moved){suppressMaterialClick=true;setTimeout(()=>{suppressMaterialClick=false},0)}}
+svg.addEventListener('pointerup',finishDrag);svg.addEventListener('pointercancel',finishDrag);svg.addEventListener('lostpointercapture',finishDrag);
+function readImage(file){return new Promise((resolve,reject)=>{if(!file)return reject(Error('No image selected.'));if(file.size>25*1024*1024)return reject(Error('Please choose an image under 25 MB.'));let r=new FileReader();r.onerror=()=>reject(Error('Unable to read image.'));r.onload=()=>{let img=new Image();img.onload=()=>resolve({url:r.result,w:img.naturalWidth,h:img.naturalHeight,img});img.onerror=()=>reject(Error('This file could not be decoded as an image.'));img.src=r.result};r.readAsDataURL(file)})}
+$('uploadMaterial').onclick=()=>$('materialFile').click();
+$('materialFile').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let token=++materialToken;try{let m=await readImage(file);if(token!==materialToken)return;addSwatch(m,file.name,'material');mode='paint';selectedCells.clear();$('materialPanel').hidden=true;showTab('materials');render();label('Material added. Tap its thumbnail to use it.')}catch(err){label(err.message)}};
+function requestImage(action,needsPicker){if(pendingArt)return;pendingImageAction={action,needsPicker};savedPrompt=false;$('saveContinue').disabled=false;$('saveContinue').hidden=false;$('savedLabel').hidden=true;$('skipSave').disabled=false;$('skipSave').textContent='Continue without saving';$('saveStatus').textContent='';$('savePrompt').showModal()}
+function proceedImage(){let request=pendingImageAction;pendingImageAction=null;$('savePrompt').close();if(request)request.action()}
+$('uploadArt').onclick=()=>requestImage(()=>$('artFile').click(),true);
+$('saveContinue').onclick=async()=>{if(!pendingImageAction||savedPrompt)return;let request=pendingImageAction;$('saveContinue').disabled=true;$('skipSave').disabled=true;$('saveStatus').textContent='Preparing PNG…';let ok=await exportPNG();if(pendingImageAction!==request)return;$('saveContinue').disabled=false;$('skipSave').disabled=false;if(!ok){$('saveStatus').textContent='Could not save PNG. Retry or continue without saving.';return}savedPrompt=true;$('saveContinue').hidden=true;$('savedLabel').hidden=false;$('skipSave').textContent=request.needsPicker?'Choose new image':'Continue';$('saveStatus').textContent=''};
+$('skipSave').onclick=proceedImage;$('cancelSave').onclick=()=>{pendingImageAction=null;$('savePrompt').close()};$('savePrompt').addEventListener('cancel',()=>{pendingImageAction=null});
+
+$('artFile').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;let token=++artToken;try{let img=await readImage(file);if(token!==artToken)return;beginPreview(img,file.name)}catch(err){label(err.message)}};
+function lockEditor(lock){for(let t of tabs)$('tab-'+t).disabled=lock&&t!=='image';$('artUploadRow').hidden=lock;$('artHint').hidden=lock||!!imageSwatches.length;$('imageGallery').hidden=lock;updateHistory()}
+function beginPreview(img,name){
+if(!pendingArt){previewWasMaterial=!$('materialPanel').hidden;previewPreviousTab=activeTab}showTab('image',true);pendingArt=img;previewKind='raw';previewResult=null;previewArt=null;$('keepColors').checked=true;$('importName').textContent=name;$('importPanel').hidden=false;$('materialPanel').hidden=true;lockEditor(true);renderPreview();scheduleAnalysis(25)
+}
+$('threshold').oninput=()=>{$('thresholdValue').textContent=$('threshold').value;scheduleAnalysis(150)};
+$('cancelImport').onclick=()=>{artToken++;previewSerial++;clearTimeout(previewTimer);pendingArt=null;previewResult=null;previewArt=null;$('importPanel').hidden=true;lockEditor(false);$('materialPanel').hidden=!previewWasMaterial;showTab(previewPreviousTab,true);render()};
+
+// Trace every connected non-frame component as closed SVG contours.
+// Pixel-edge tracing preserves holes, with collinear edges collapsed.
+function traceRegion(component,labels,id,w,h){
+const stride=w+1, edges=new Map(), starts=[];
+function edge(x,y,xx,yy,dir){let a=y*stride+x,b=yy*stride+xx,o={a,b,dir,used:false};if(!edges.has(a))edges.set(a,[]);edges.get(a).push(o);starts.push(o)}
+for(let i of component){let x=i%w,y=(i/w)|0;if(y===0||labels[i-w]!==id)edge(x,y,x+1,y,0);if(x===w-1||labels[i+1]!==id)edge(x+1,y,x+1,y+1,1);if(y===h-1||labels[i+w]!==id)edge(x+1,y+1,x,y+1,2);if(x===0||labels[i-1]!==id)edge(x,y+1,x,y,3)}
+const point=n=>[n%stride,(n/stride)|0];let out=[];
+for(let first of starts){if(first.used)continue;let curr=first,pts=[point(curr.a)],closed=false;for(let k=0;k<=starts.length;k++){curr.used=true;if(curr.b===first.a){closed=true;break}pts.push(point(curr.b));let next=(edges.get(curr.b)||[]).filter(e=>!e.used);if(!next.length)break;let rank=d=>[1,0,3,2].indexOf((d-curr.dir+4)%4);next.sort((a,b)=>rank(a.dir)-rank(b.dir));curr=next[0]}if(!closed||pts.length<3)continue;
+let reduced=pts.filter((p,i)=>{let a=pts[(i+pts.length-1)%pts.length],b=pts[(i+1)%pts.length];return (p[0]-a[0])*(b[1]-p[1])!==(p[1]-a[1])*(b[0]-p[0])});if(reduced.length<3)continue;out.push('M'+reduced.map(p=>p.join(' ')).join('L')+'Z')}
+return out.join('')
+}
+function isFrame(r,g,b,threshold){let hi=Math.max(r,g,b),lo=Math.min(r,g,b);return .2126*r+.7152*g+.0722*b<threshold&&(hi-lo<Math.max(28,threshold*.5)||hi<threshold*.75)}
+function detectPixels(data,w,h,threshold){
+let n=w*h,labels=new Int32Array(n),queue=new Int32Array(n),frame=[0,0,0],frameN=0,regions=[];
+for(let i=0;i<n;i++){let off=i*4,r=data[off],g=data[off+1],b=data[off+2],a=data[off+3]/255;r=r*a+255*(1-a);g=g*a+255*(1-a);b=b*a+255*(1-a);if(isFrame(r,g,b,threshold)){labels[i]=-1;frame[0]+=r;frame[1]+=g;frame[2]+=b;frameN++}}
+const hex=(r,g,b)=>'#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');let id=0;
+for(let start=0;start<n;start++){if(labels[start]!==0)continue;id++;let tail=1,head=0,sums=[0,0,0],border=0,sideMask=0;queue[0]=start;labels[start]=id;
+while(head<tail){let i=queue[head++],x=i%w,y=(i/w)|0,o=i*4,a=data[o+3]/255;for(let c=0;c<3;c++)sums[c]+=data[o+c]*a+255*(1-a);if(!x||!y||x===w-1||y===h-1)border++;if(!x)sideMask|=1;if(!y)sideMask|=2;if(x===w-1)sideMask|=4;if(y===h-1)sideMask|=8;
+function visit(j){if(labels[j]===0){labels[j]=id;queue[tail++]=j}}if(x>0)visit(i-1);if(x<w-1)visit(i+1);if(y>0)visit(i-w);if(y<h-1)visit(i+w)}
+if(tail<Math.max(16,n*.00012))continue;
+let d=traceRegion(queue.subarray(0,tail),labels,id,w,h);if(!d)continue;regions.push({id:'cell'+id,label:'Region '+id,d,color:hex(...sums.map(s=>s/tail)),area:tail,border,sideMask})}
+let outer=regions.filter(r=>r.border&&(r.sideMask===15||r.area>n*.4)).sort((a,b)=>b.area-a.area)[0];let panes=regions.filter(r=>r!==outer).sort((a,b)=>b.area-a.area).slice(0,250);let set=new Set(panes);return {panes,other:regions.filter(r=>!set.has(r)),frame:frameN?hex(...frame.map(s=>s/frameN)):'#211d25'}
+}
+function analyze(img,threshold){
+let factor=Math.min(1,500/Math.max(img.w,img.h)),w=Math.max(1,Math.round(img.w*factor)),h=Math.max(1,Math.round(img.h*factor)),c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d',{willReadFrequently:true});ctx.drawImage(img.img,0,0,w,h);let pixels=ctx.getImageData(0,0,w,h),result=detectPixels(pixels.data,w,h,threshold);
+// A raster monochrome view uses the same threshold as the traced cells,
+// retaining the original raster frame silhouette rather than substituting paths.
+let d=pixels.data;for(let i=0;i<d.length;i+=4){let a=d[i+3]/255,r=d[i]*a+255*(1-a),g=d[i+1]*a+255*(1-a),b=d[i+2]*a+255*(1-a),v=isFrame(r,g,b,threshold)?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}ctx.putImageData(pixels,0,0);
+return {...result,w,h,view:'0 0 '+w+' '+h,monoUrl:c.toDataURL('image/png')}
+}
+function buildPreview(){if(!previewResult)return null;let keep=$('keepColors').checked,r=previewResult;
+return {...r,mode:previewKind,url:previewKind==='raw'?(keep?pendingArt.url:r.monoUrl):null,inverted:false,frame:keep?r.frame:'#000000',panes:r.panes.map(p=>({...p,color:keep?p.color:'#ffffff'})),other:r.other.map(p=>({...p,color:keep?p.color:'#ffffff'}))}
+}
+function renderPreview(){
+if(!pendingArt)return;svg.classList.remove('material-drag','dragging');svg.replaceChildren();$('raw').setAttribute('aria-pressed',String(previewKind==='raw'));$('vector').setAttribute('aria-pressed',String(previewKind==='vector'));
+previewArt=buildPreview();let a=previewArt;let valid=!!a&&(previewKind==='raw'||a.panes.length>0);
+$('commitImport').disabled=!valid;updateHistory();
+if(!a){svg.setAttribute('viewBox','0 0 '+pendingArt.w+' '+pendingArt.h);make('image',{href:pendingArt.url,x:0,y:0,width:pendingArt.w,height:pendingArt.h,preserveAspectRatio:'none'},svg);$('importStatus').textContent='Detecting editable regions…';label('Preview only — choose settings before committing.');return}
+svg.setAttribute('viewBox',a.view);
+if(a.mode==='raw')make('image',{href:a.url,x:0,y:0,width:a.w,height:a.h,preserveAspectRatio:'none'},svg);
+else{make('rect',{x:0,y:0,width:a.w,height:a.h,fill:a.frame},svg);for(let p of [...a.other,...a.panes])make('path',{d:p.d,fill:p.color,'fill-rule':'evenodd'},svg)}
+$('importStatus').textContent=a.panes.length?a.panes.length+' editable regions detected.':a.mode==='raw'?'No editable regions detected. Adjust frame detection if needed.':'No editable regions detected. Adjust the threshold or choose Raw.';
+label('Preview only — previous artwork is unchanged.')
+}
+function scheduleAnalysis(delay=100){
+if(!pendingArt)return;clearTimeout(previewTimer);let serial=++previewSerial,img=pendingArt;previewResult=null;renderPreview();
+previewTimer=setTimeout(()=>{if(serial!==previewSerial||img!==pendingArt)return;try{previewResult=analyze(img,Number($('threshold').value));renderPreview()}catch(e){$('importStatus').textContent='Preview failed: '+e.message;$('commitImport').disabled=true}},delay)
+}
+$('raw').onclick=()=>{previewKind='raw';renderPreview()};
+$('vector').onclick=()=>{previewKind='vector';renderPreview()};
+$('keepColors').onchange=renderPreview;
+$('commitImport').onclick=()=>{if(!pendingArt||!previewArt||$('commitImport').disabled)return;remember();addSwatch(pendingArt,$('importName').textContent,'image');artwork=previewArt;delete artwork.monoUrl;state={};pendingArt=null;previewResult=null;previewArt=null;previewSerial++;clearTimeout(previewTimer);selectedCells.clear();mode='paint';$('materialPanel').hidden=true;$('selected').textContent=selectedColor+' selected';$('importPanel').hidden=true;lockEditor(false);showTab('colors');render();label(artwork.panes.length?artwork.panes.length+' editable regions detected. Tap a pane to recolor it.':'Raw image imported. No editable regions detected.')};
+function restoreSnapshot(s){artwork=s.artwork;state=s.state;selectedCells.clear();render()}
+$('undo').onclick=()=>{if(pendingArt||!history.length)return;redoHistory.push(snapshot());restoreSnapshot(history.pop())};
+$('redo').onclick=()=>{if(pendingArt||!redoHistory.length)return;history.push(snapshot());restoreSnapshot(redoHistory.pop())};
+$('erase').onclick=()=>selectColor(blank,'Eraser');
+$('reference').onclick=()=>{if(artwork.mode==='default')change(Object.fromEntries(Object.entries(reference).map(([id,color])=>[id,{kind:'color',color}])))};
+$('reset').onclick=()=>{selectedCells.clear();change({})};
+$('random').onclick=()=>{let options=[...primary.map(x=>x[1]),...recent],next={};artwork.panes.forEach(p=>next[p.id]={kind:'color',color:options[Math.floor(Math.random()*options.length)]});selectedCells.clear();change(next)};
+$('flip').onclick=()=>{remember();artwork={...artwork,inverted:!artwork.inverted};render()};
+$('defaultArt').onclick=()=>{if(artwork.mode==='default')return;remember();artwork={mode:'default',w:760,h:1080,view:'-380 -20 760 1080',panes:DEFAULT_PANES,other:[],inverted:true};state={};selectedCells.clear();render()};
+function exportPNG(){return new Promise(resolve=>{try{let copy=svg.cloneNode(true);copy.setAttribute('xmlns',NS);let ratio=1200/Math.max(artwork.w,artwork.h),w=Math.max(1,Math.round(artwork.w*ratio)),h=Math.max(1,Math.round(artwork.h*ratio));copy.setAttribute('width',w);copy.setAttribute('height',h);copy.querySelectorAll('[data-selection]').forEach(n=>n.remove());let url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(copy)],{type:'image/svg+xml;charset=utf-8'}));let img=new Image();img.onload=()=>{try{let c=document.createElement('canvas');c.width=w;c.height=h;let ctx=c.getContext('2d');ctx.fillStyle='#f2eee7';ctx.fillRect(0,0,w,h);ctx.drawImage(img,0,0,w,h);URL.revokeObjectURL(url);c.toBlob(blob=>{if(!blob)return resolve(false);try{let a=document.createElement('a'),out=URL.createObjectURL(blob);a.href=out;a.download='my-stained-glass.png';a.click();setTimeout(()=>URL.revokeObjectURL(out),2000);resolve(true)}catch{resolve(false)}},'image/png')}catch{URL.revokeObjectURL(url);resolve(false)}};img.onerror=()=>{URL.revokeObjectURL(url);resolve(false)};img.src=url}catch{resolve(false)}})}
+$('save').onclick=async()=>{if(!await exportPNG())label('Could not export the image.')};
+// Auto-save the committed artwork, not an uncommitted image preview.
+// Compress duplicate data URLs into a single asset table per draft.
+const DRAFT_KEY='stained-glass-editor-draft-v1', AUTOSAVE_MS=30000;
+let draftLoaded=false,draftDBPromise=null,draftSaveSerial=0,draftWarned=false;
+function encodeDraft(){
+let assets=[],lookup=new Map();
+let body=JSON.stringify({schema:1,savedAt:Date.now(),artwork,state,recent,selectedColor},(key,value)=>{
+if(key==='url'&&typeof value==='string'&&value.startsWith('data:')){let i=lookup.get(value);if(i===undefined){i=assets.length;assets.push(value);lookup.set(value,i)}return {__draftAsset:i}}return value});
+return JSON.stringify({assets,body})
+}
+function decodeDraft(raw){if(!raw)return null;try{let packed=JSON.parse(raw);if(!Array.isArray(packed.assets)||typeof packed.body!=='string')return null;let d=JSON.parse(packed.body,(key,v)=>v&&typeof v==='object'&&Number.isInteger(v.__draftAsset)?packed.assets[v.__draftAsset]:v);if(d.schema!==1||!d.artwork||!Array.isArray(d.artwork.panes)||!['default','raw','vector'].includes(d.artwork.mode)||typeof d.artwork.view!=='string'||!d.state||typeof d.savedAt!=='number')return null;return d}catch{return null}}
+function getDraftDB(){if(!draftDBPromise)draftDBPromise=new Promise(resolve=>{try{if(!('indexedDB' in window))return resolve(null);let req=indexedDB.open('stained-glass-progress-v1',1);req.onupgradeneeded=()=>{if(!req.result.objectStoreNames.contains('draft'))req.result.createObjectStore('draft')};req.onsuccess=()=>resolve(req.result);req.onerror=req.onblocked=()=>resolve(null)}catch{resolve(null)}});return draftDBPromise}
+async function readLargeDraft(){let db=await getDraftDB();if(!db)return null;return new Promise(resolve=>{try{let r=db.transaction('draft','readonly').objectStore('draft').get('latest');r.onsuccess=()=>resolve(decodeDraft(r.result));r.onerror=()=>resolve(null)}catch{resolve(null)}})}
+async function saveLargeDraft(raw,serial){let db=await getDraftDB();if(!db)return false;if(serial!==draftSaveSerial)return true;return new Promise(resolve=>{try{let t=db.transaction('draft','readwrite');t.objectStore('draft').put(raw,'latest');t.oncomplete=()=>resolve(true);t.onabort=t.onerror=()=>resolve(false)}catch{resolve(false)}})}
+function applyDraft(d){artwork=d.artwork;state=d.state;recent=Array.isArray(d.recent)?d.recent.filter(x=>typeof x==='string'&&/^#[0-9a-f]{6}$/i.test(x)).slice(0,24):[];if(typeof d.selectedColor==='string'&&/^#[0-9a-f]{6}$/i.test(d.selectedColor))selectedColor=d.selectedColor;selectedCells.clear();mode='paint';$('materialPanel').hidden=true;$('selected').textContent=(primary.find(x=>x[1]===selectedColor)?.[0]||selectedColor)+' selected';renderRecent();render()}
+async function restoreDraft(){let local=null;try{local=decodeDraft(localStorage.getItem(DRAFT_KEY))}catch{}if(local)applyDraft(local);let large=await readLargeDraft();if(large&&(!local||large.savedAt>local.savedAt)&&!history.length&&!redoHistory.length&&!pendingArt)applyDraft(large);draftLoaded=true}
+async function autoSave(){if(!draftLoaded)return false;let raw;try{raw=encodeDraft()}catch{return false}let serial=++draftSaveSerial;try{localStorage.setItem(DRAFT_KEY,raw);return true}catch{}let ok=await saveLargeDraft(raw,serial);if(!ok&&!draftWarned){draftWarned=true;label('Autosave unavailable: device storage is full or blocked. Save a PNG to keep your work.')}return ok}
+renderGalleries();
+updateSwatches();render();
+restoreDraft();
+setInterval(autoSave,AUTOSAVE_MS);
+if(typeof window!=='undefined'){window.addEventListener('pagehide',()=>{autoSave()});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')autoSave()})}
+</script></body></html>
