@@ -13,6 +13,6 @@ A mobile-friendly stained-glass design editor that lets you experiment with colo
 
 ## Getting started
 
-Open `stained-glass.html` in a modern web browser. No installation, server, or external dependencies are required. Local browser storage enables progress restoration and saved galleries.
+Open `index.html` in a modern web browser. No installation, server, or external dependencies are required. Local browser storage enables progress restoration and saved galleries.
 
 For best results, use artwork with dark, closed outlines when importing a template.
